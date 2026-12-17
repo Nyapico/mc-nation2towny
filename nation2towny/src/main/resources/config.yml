@@ -1,0 +1,67 @@
+# nation2towny — NationSystem から Towny への一度きりの移行
+#
+# 使い方は README.md を見ること。手順は必ず check → import の順。
+# check を一度も通していない状態では import を受け付けない。
+
+# ------------------------------------------------------------
+# 読み取り元（NationSystem の MySQL）
+# ------------------------------------------------------------
+# ★ 読むだけで、一切書き込まない。
+#   接続情報は本番サーバーの plugins/NationSystem/config.yml にしか書かれていない。
+#   このファイルに本番の値を書いたままリポジトリへ入れないこと。
+source:
+  host: ''
+  port: 3306
+  database: ''
+  username: ''
+  password: ''
+  # NationSystem 側の接頭辞。既定は nation_
+  table-prefix: 'nation_'
+
+# ------------------------------------------------------------
+# 変換の方針
+# ------------------------------------------------------------
+migration:
+  # 移行対象のワールド。NationSystem の core_world / territory.world がこれ以外なら弾く。
+  # 2026-08-13 時点では 57 国すべて Main。
+  world: 'Main'
+
+  # 町の claim 上限に乗せるボーナス。Towny 側の claiming.new_town_bonus_claims と
+  # 同じ値にしておくこと（10 + 住民数 × town_block_ratio になる）。
+  # -1 にすると Towny の設定値をそのまま読む。
+  bonus-blocks: -1
+
+  # 加盟国がこの数以上ある同盟だけを Towny の Nation にする。
+  # 1 にすると加盟1国だけの同盟も Nation 化され、実質空の国が量産される。
+  min-alliance-members: 2
+
+  # 属領（parent_nation_id）を宗主と同じ Nation にまとめるか。
+  # まとめる場合、宗主が首都になる。Towny に宗主・属領の上下関係は無いので対等になる。
+  merge-colonies-into-parent-nation: true
+
+  # UUID から名前を引くための usercache.json。複数指定でき、先に見つかったものを使う。
+  # 統合版（Floodgate）のプレイヤーは Mojang API で引けないので、ここが唯一の手段。
+  usercache-files:
+    - 'plugins/nation2towny/usercache-main.json'
+
+  # 町の口座へ国庫の残高を移すか。Vault の経済が入っていないと無視される。
+  transfer-balance: true
+
+  # 町名・国名として通す文字。既定は Towny の name_check_regex と同じもの。
+  # \p{L} が Unicode の文字を全部含むので日本語はそのまま通る。
+  # 通らないのは空白・読点・全角カッコなど（2026-08-13 時点で 57 国中 7 件が該当）。
+  # Towny 側の filters_colour_chat.regex.name_check_regex と<b>必ず同じ値にすること</b>。
+  # ここだけ広げても、Towny 側が弾けば町は作られない。
+  name-check-regex: '^[\p{L}\*a-zA-Z0-9._\[\]-]*$'
+
+# ------------------------------------------------------------
+# 安全弁
+# ------------------------------------------------------------
+safety:
+  # true の間は import が最後の書き込みを行わない（何が起きるかだけログに出す）。
+  # 本番で実行する直前に false にすること。
+  dry-run: true
+
+  # 既に Towny に町が1つでもあるときに import を止める。
+  # 移行は「空の Towny」に対して一度だけ行う前提のため。
+  refuse-if-towny-not-empty: true

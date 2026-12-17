@@ -1,0 +1,16 @@
+name: nation2towny
+version: 1.0.0
+main: nation2towny.Nation2TownyMain
+api-version: '1.21'
+prefix: n2t
+# Towny が読み込まれていないと何もできないので softdepend ではなく depend。
+depend: [Towny]
+commands:
+  n2t:
+    description: NationSystem から Towny への移行
+    usage: /n2t <check|import|report>
+    permission: nation2towny.admin
+permissions:
+  nation2towny.admin:
+    description: 移行コマンドの実行
+    default: op
